@@ -345,6 +345,18 @@ var server = net.createServer((socket) => {
         debug(`Error socket from ${socket.remoteAddress} : ${socket.remotePort} : ${err.message}`);
     });
 
-}).listen(PORT, HOST, () => {
-    debug(`Server listening on ${HOST} : ${PORT}`);
 });
+
+// N'ecoute que si le fichier est lance directement (pas lors d'un require dans les tests)
+if (require.main === module) {
+    server.listen(PORT, HOST, () => {
+        debug(`Server listening on ${HOST} : ${PORT}`);
+    });
+}
+
+module.exports = {
+    clients,
+    getSocketByPseudo,
+    broadcast,
+    traiterAction
+};
