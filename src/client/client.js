@@ -123,9 +123,12 @@ const rl = readline.createInterface({
 });
 
 rl.on('line', (line) => {
-    const payload = parseCommand(line, username);
-    if (payload) {
+    if (!line.trim()) return;
+    try {
+        const payload = parseCommand(line, username);
         sendJson(client, payload);
+    } catch (err) {
+        console.log(err.message);
     }
 });
 

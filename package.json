@@ -4,12 +4,16 @@
   "type": "commonjs",
   "scripts": {
     "server": "node src/server/server.js",
-    "client": "node src/client/client.js"
+    "client": "node src/client/client.js",
+    "test": "mocha \"test/**/*.test.js\""
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "debug": "^4.4.3",
     "sqlite3": "^6.0.1",
     "yargs": "17.7.2"
+  },
+  "devDependencies": {
+    "mocha": "^12.0.3"
   }
 }
