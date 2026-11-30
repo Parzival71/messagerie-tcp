@@ -1,21 +1,54 @@
 const SQLite3 = require('sqlite3').verbose();
+const fs = require('fs');
 const path = require('path');
 
 const dbpath = path.resolve(__dirname, '../../data/chat.db');
 
-const db = new SQLite3.Database(dbpath, (err) => {
-    if (err) {
-        console.error(`Erreur lors de la lecture de la base : ${err.message}`);
-    } else {
-        console.log(`Connexion à la base réussi`);
-    }
-});
+let db = null;
+
+// Ouvre la base (data/chat.db par defaut, un fichier temporaire dans les tests)
+function open(fichier = dbpath) {
+    fs.mkdirSync(path.dirname(fichier), { recursive: true });
+    return new Promise((resolve, reject) => {
+        const connexion = new SQLite3.Database(fichier, (err) => {
+            if (err) {
+                reject(err);
+                return;
+            }
+            // Les cles etrangeres doivent etre activees a chaque ouverture
+            connexion.run('PRAGMA foreign_keys = ON', (err) => {
+                if (err) {
+                    reject(err);
+                } else {
+                    db = connexion;
+                    resolve();
+                }
+            });
+        });
+    });
+}
+
+function close() {
+    return new Promise((resolve, reject) => {
+        if (!db) {
+            resolve();
+            return;
+        }
+        db.close((err) => {
+            if (err) {
+                reject(err);
+            } else {
+                db = null;
+                resolve();
+            }
+        });
+    });
+}
 
 function initDatabase() {
     return new Promise((resolve, reject) => {
         db.exec(
-            `PRAGMA foreign_keys = ON;
-            CREATE TABLE IF NOT EXISTS users (
+            `CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL,
@@ -90,7 +123,8 @@ function getHistory(userId){
 }
 
 module.exports = {
-    db,
+    open,
+    close,
     initDatabase,
     createUser,
     getUserByName,
