@@ -21,3 +21,12 @@ le découpage et les limites des messages restent à traiter dans le projet.
 Ne pas exposer ce serveur sur Internet. Le nom d'utilisateur n'authentifie personne.
 
 L'archive originale, sans corrections, reste disponible séparément sur la page.
+
+Spécification du protocole (version d'équipe provisoire) : [PROTOCOLE.md](PROTOCOLE.md).
+
+Lancement actuel (comptes de la partie 3) :
+
+- `npm run server` (base locale `data/chat.db`, créée au premier lancement) ;
+- `npm run client -- --name alice --register` la première fois, puis `npm run client -- --name alice` ; le mot de passe est demandé au clavier (il reste visible pendant la frappe) ;
+- `HOST` et `PORT` configurent le serveur et le client ;
+- `npm test` lance les tests.

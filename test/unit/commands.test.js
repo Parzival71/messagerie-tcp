@@ -59,6 +59,16 @@ describe('parseCommand', function () {
                 saisie: 'q;',
                 sender: 'bob',
                 attendu: { sender: 'bob', action: 'client-quit' }
+            },
+            {
+                saisie: 'history;',
+                sender: 'alice',
+                attendu: { sender: 'alice', action: 'history' }
+            },
+            {
+                saisie: 'history;',
+                sender: 'bob',
+                attendu: { sender: 'bob', action: 'history' }
             }
         ];
 

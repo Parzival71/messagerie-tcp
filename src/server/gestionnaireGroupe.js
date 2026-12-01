@@ -43,7 +43,9 @@ function join(groupRequest, requester) {
         return { error: 'Vous êtes déjà membre' };
     }
 
+    // Groupe ouvert : l'invitation n'est pas obligatoire, mais join la consomme.
     grpJoin.members.add(requester);
+    grpJoin.invitations.delete(requester);
     grpJoin.states.push({ type: 'join', user: requester, date: new Date().toISOString() });
 
     return { 

@@ -112,7 +112,7 @@ function saveMessage(userId, kind, body){
 
 function getHistory(userId){
     return new Promise((resolve, reject) => {
-        db.all(`SELECT id, kind, body, created_at FROM messages WHERE user_id = ?`, [userId], (err, rows) => {
+        db.all(`SELECT id, kind, body, created_at FROM messages WHERE user_id = ? ORDER BY id`, [userId], (err, rows) => {
             if (err){
                 reject(err);
             } else {

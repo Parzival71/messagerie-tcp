@@ -89,6 +89,21 @@ describe('gestionnaireGroupe', function () {
             ]);
         });
 
+        it('accepte un utilisateur sans invitation (groupe ouvert)', function () {
+            assert.equal(gestionnaireGroupe.join('wob', 'david').success, true);
+            assert.deepEqual(groupes.get('wob').invitations, new Set());
+        });
+
+        it('consomme l invitation de l utilisateur qui rejoint', function () {
+            gestionnaireGroupe.inviteUser('wob', 'alice', 'david');
+            gestionnaireGroupe.inviteUser('wob', 'alice', 'carol');
+
+            gestionnaireGroupe.join('wob', 'david');
+
+            assert.deepEqual(groupes.get('wob').members, new Set(['alice', 'david']));
+            assert.deepEqual(groupes.get('wob').invitations, new Set(['carol']));
+        });
+
         it('refuse un groupe inexistant sans modifier l etat', function () {
             verifierRefus(() => gestionnaireGroupe.join('inconnu', 'david'), "Le groupe inconnu n'existe pas.");
         });

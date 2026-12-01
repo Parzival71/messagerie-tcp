@@ -7,7 +7,7 @@ const sinon = require('sinon');
 const database = require('../../src/server/database');
 const auth = require('../../src/server/auth');
 
-const ECHEC_GENERIQUE = { error: 'Identifiant ou mot de passe incorrect' };
+const ECHEC_GENERIQUE = { error: 'Identifiant ou mot de passe incorrect', code: 'AUTH_FAILED' };
 
 describe('auth (base SQLite temporaire)', function () {
     // bcrypt avec un cout de 12 prend plusieurs centaines de ms par appel
@@ -34,7 +34,7 @@ describe('auth (base SQLite temporaire)', function () {
         it('cree le compte et renvoie son id et son nom', async function () {
             const res = await auth.register('alice', 'secret123');
 
-            assert.deepEqual(res, { success: true, user: { id: 1, name: 'alice' } });
+            assert.deepEqual(res, { success: true, code: 'REGISTER_OK', user: { id: 1, name: 'alice' } });
         });
 
         it('stocke le mot de passe hache avec bcrypt, jamais en clair', async function () {
@@ -50,14 +50,14 @@ describe('auth (base SQLite temporaire)', function () {
             const alice = await auth.register('alice', 'secret123');
             const bob = await auth.register('bob', 'motdepasse');
 
-            assert.deepEqual(bob, { success: true, user: { id: 2, name: 'bob' } });
+            assert.deepEqual(bob, { success: true, code: 'REGISTER_OK', user: { id: 2, name: 'bob' } });
             assert.notEqual(alice.user.id, bob.user.id);
         });
 
         it('nettoie les espaces autour du nom', async function () {
             const res = await auth.register('  carol  ', 'secret123');
 
-            assert.deepEqual(res, { success: true, user: { id: 1, name: 'carol' } });
+            assert.deepEqual(res, { success: true, code: 'REGISTER_OK', user: { id: 1, name: 'carol' } });
         });
 
         it('refuse un nom deja pris sans modifier le compte existant', async function () {
@@ -66,7 +66,7 @@ describe('auth (base SQLite temporaire)', function () {
 
             const res = await auth.register('alice', 'autre-mot');
 
-            assert.deepEqual(res, { error: "Ce nom d'utilisateur est déjà utilisé" });
+            assert.deepEqual(res, { error: "Ce nom d'utilisateur est déjà utilisé", code: 'NAME_TAKEN' });
             assert.deepEqual(await database.getUserByName('alice'), avant);
         });
 
@@ -84,7 +84,7 @@ describe('auth (base SQLite temporaire)', function () {
             it(`refuse nom=${JSON.stringify(nom)} / mdp=${JSON.stringify(mdp)} sans rien creer`, async function () {
                 const res = await auth.register(nom, mdp);
 
-                assert.deepEqual(res, { error: erreur });
+                assert.deepEqual(res, { error: erreur, code: 'INVALID_INPUT' });
                 assert.equal(await database.getUserByName((nom || '').trim()), undefined);
             });
         }
@@ -100,7 +100,7 @@ describe('auth (base SQLite temporaire)', function () {
         it('accepte les bons identifiants et renvoie l id du compte', async function () {
             const res = await auth.authenticate('alice', 'secret123');
 
-            assert.deepEqual(res, { success: true, user: { id: alice.user.id, name: 'alice' } });
+            assert.deepEqual(res, { success: true, code: 'AUTH_OK', user: { id: alice.user.id, name: 'alice' } });
         });
 
         it('identifie le bon compte parmi plusieurs', async function () {
@@ -108,7 +108,7 @@ describe('auth (base SQLite temporaire)', function () {
 
             const res = await auth.authenticate('bob', 'motdepasse');
 
-            assert.deepEqual(res, { success: true, user: { id: bob.user.id, name: 'bob' } });
+            assert.deepEqual(res, { success: true, code: 'AUTH_OK', user: { id: bob.user.id, name: 'bob' } });
         });
 
         it('refuse un mauvais mot de passe avec l echec generique', async function () {
@@ -144,6 +144,7 @@ describe('auth (base SQLite temporaire)', function () {
 
             assert.deepEqual(await auth.authenticate('alice', 'secret123'), {
                 success: true,
+                code: 'AUTH_OK',
                 user: { id: alice.user.id, name: 'alice' }
             });
         });
@@ -197,7 +198,7 @@ describe('auth (base SQLite temporaire)', function () {
 
             const res = await auth.authenticate('zoe', 'candidat');
 
-            assert.deepEqual(res, { success: true, user: { id: 7, name: 'zoe' } });
+            assert.deepEqual(res, { success: true, code: 'AUTH_OK', user: { id: 7, name: 'zoe' } });
             assert.deepEqual(compare.firstCall.args, ['candidat', '$2b$12$fauxhash']);
         });
 
@@ -207,19 +208,17 @@ describe('auth (base SQLite temporaire)', function () {
 
             const res = await auth.register(' zoe ', 'secret123');
 
-            assert.deepEqual(res, { success: true, user: { id: 3, name: 'zoe' } });
+            assert.deepEqual(res, { success: true, code: 'REGISTER_OK', user: { id: 3, name: 'zoe' } });
             const [nom, hash] = createUser.firstCall.args;
             assert.equal(nom, 'zoe');
             assert.notEqual(hash, 'secret123');
             // Limite : ce test ne prouve pas l'ecriture reelle en base (voir les tests SQLite ci-dessus)
         });
 
-        it('renvoie le message d une erreur de base inattendue', async function () {
+        it('remonte une erreur de base inattendue au lieu de la renvoyer au client', async function () {
             sinon.replace(database, 'createUser', sinon.fake.rejects(new Error('SQLITE_BUSY: database is locked')));
 
-            const res = await auth.register('zoe', 'secret123');
-
-            assert.deepEqual(res, { error: 'SQLITE_BUSY: database is locked' });
+            await assert.rejects(auth.register('zoe', 'secret123'), /SQLITE_BUSY/);
         });
     });
 });

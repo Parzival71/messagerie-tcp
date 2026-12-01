@@ -38,6 +38,14 @@ function parseCommand(line, username) {
         };
     }
 
+    // Historique personnel persistant (partie 3)
+    if (line.trim() === 'history;') {
+        return {
+            sender: username,
+            action: ACTIONS.HISTORY
+        };
+    }
+
     if (line.trim() === 'q;') {
         return {
             sender: username,
